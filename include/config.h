@@ -43,6 +43,7 @@
 #define EDIT_MODE_CODE       "12345678"
 #define EDIT_MODE_TIMEOUT_MS 120000UL       // 120 saniye
 #define VENUE_FILE_PATH      "/venue.json"
+#define VENUE_EN_FILE_PATH   "/venue_en.json"
 #define SCENE_FILE_PATH      "/scene.txt"
 #define DEFAULT_SCENE_INDEX  0              // 0:Hastane, 1:AVM, 2:Belediye, 3:Depo
 #define MAX_VENUE_JSON_BYTES 16384          // 16 KB
