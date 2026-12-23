@@ -336,7 +336,7 @@ static const char VENUE_WAREHOUSE_JSON[] PROGMEM = R"json({
     "floor": 0,
     "floors": 1,
     "size": { "width": 50, "depth": 28, "unit": "m" },
-    "entrance": { "x": 18.25, "y": 0 },
+    "entrance": { "x": 2, "y": 10.3 },
     "checkout": { "x": 42, "y": 3.25 },
     "floorNames": ["Zemin Kat"],
     "quickFilters": [
