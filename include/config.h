@@ -4,9 +4,9 @@
 // --- Seri haberlesme ---
 #define SERIAL_BAUD          115200
 
-// --- 2x16 I2C LCD ---
-#define I2C_SDA_PIN          21
-#define I2C_SCL_PIN          22
+// --- 2x16 I2C LCD (Deneyap Kart 1A v2: SDA=D10/GPIO47, SCL=D11/GPIO21) ---
+#define I2C_SDA_PIN          47             // D10 / SDA (I2C konektoruyle ayni)
+#define I2C_SCL_PIN          21             // D11 / SCL (I2C konektoruyle ayni)
 #define LCD_I2C_ADDR         0x27
 #define LCD_COLS             16
 #define LCD_ROWS             2
@@ -17,12 +17,12 @@
 #define LCD_IDLE_TIMEOUT_MS  10000UL        // 10 sn hareketsizlik (Karizma: ACIK / KAPALI / FOCUS)
 #define LCD_IDLE_ANIM_MS     450UL          // 17-Byte saga-sola kayma hizi
 
-// --- Butonlar ---
+// --- Butonlar (Deneyap Kart 1A v2: D0=GPIO1, D1=GPIO2, INPUT_PULLUP) ---
 // Sol tus = BTN_1_PIN, Sag tus = BTN_2_PIN
 // Sag uzun veya Ikisi ayni anda = Sec / icerige gir / onayla
 // Sol uzun = Bir geri git / secimi iptal et
-#define BTN_1_PIN            32             // Sol: kisa geri | uzun geri/iptal
-#define BTN_2_PIN            33             // Sag: kisa ileri | uzun sec/onayla
+#define BTN_1_PIN            1              // D0 (GPIO 1) - Sol: kisa geri | uzun geri/iptal
+#define BTN_2_PIN            2              // D1 (GPIO 2) - Sag: kisa ileri | uzun sec/onayla
 #define BTN_DEBOUNCE_MS      50UL
 #define BTN_LONG_PRESS_MS    1000UL
 
