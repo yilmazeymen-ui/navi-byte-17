@@ -2,6 +2,7 @@
 #define VENUE_DATA_H
 
 #include <Arduino.h>
+#include "venue_data_en.h"
 
 // ---------------------------------------------------------------------------
 // Flutter demo modundaki tüm mekan sahneleri (PROGMEM)
@@ -16,7 +17,8 @@ struct DemoVenueScene {
   const char *id;
   const char *lcdName;    // 2x16 LCD icin ASCII (en fazla 14 karakter)
   const char *shortCode;  // Durum sayfasinda kisa etiket (3 karakter)
-  PGM_P json;
+  PGM_P jsonTr;
+  PGM_P jsonEn;
 };
 
 static const char VENUE_HOSPITAL_JSON[] PROGMEM = R"json({
@@ -413,10 +415,10 @@ static const char VENUE_WAREHOUSE_JSON[] PROGMEM = R"json({
 })json";
 
 static constexpr DemoVenueScene DEMO_SCENES[] = {
-    {"hospital",     "Sehir Hastane",  "HST", VENUE_HOSPITAL_JSON},
-    {"mall",         "17-Surda AVM",   "AVM", VENUE_MALL_JSON},
-    {"municipality", "Canakkale Bel.", "BLD", VENUE_MUNICIPALITY_JSON},
-    {"warehouse",    "Deneyap Depo",   "DPO", VENUE_WAREHOUSE_JSON},
+    {"hospital",     "Sehir Hastane",  "HST", VENUE_HOSPITAL_JSON,     VENUE_HOSPITAL_EN_JSON},
+    {"mall",         "17-Surda AVM",   "AVM", VENUE_MALL_JSON,         VENUE_MALL_EN_JSON},
+    {"municipality", "Canakkale Bel.", "BLD", VENUE_MUNICIPALITY_JSON, VENUE_MUNICIPALITY_EN_JSON},
+    {"warehouse",    "Deneyap Depo",   "DPO", VENUE_WAREHOUSE_JSON,    VENUE_WAREHOUSE_EN_JSON},
 };
 
 static constexpr uint8_t DEMO_SCENE_COUNT =

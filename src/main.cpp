@@ -87,8 +87,26 @@ void addCommonHeaders() {
   server.sendHeader("Cache-Control", "no-store, max-age=0");
   server.sendHeader("Access-Control-Allow-Origin", "*");
   server.sendHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-  server.sendHeader("Access-Control-Allow-Headers", "Content-Type, X-Edit-Code");
+  server.sendHeader("Access-Control-Allow-Headers", "Content-Type, X-Edit-Code, Accept-Language");
   server.sendHeader("X-Schema-Version", String(SCHEMA_VERSION));
+}
+
+// Frontend'den gelen dil bilgisini okur (?lang=en veya Accept-Language: en).
+bool isEnglishRequest() {
+  if (server.hasArg("lang")) {
+    String lang = server.arg("lang");
+    lang.trim();
+    lang.toLowerCase();
+    if (lang.startsWith("en")) return true;
+    if (lang.startsWith("tr")) return false;
+  }
+  if (server.hasHeader("Accept-Language")) {
+    String hdr = server.header("Accept-Language");
+    hdr.trim();
+    hdr.toLowerCase();
+    if (hdr.startsWith("en")) return true;
+  }
+  return false;
 }
 
 // Flash'tan (PROGMEM) doğrudan gönderir; gövde RAM'e kopyalanmaz.
@@ -323,6 +341,9 @@ void selectDemoScene(uint8_t index) {
     if (LittleFS.exists(VENUE_FILE_PATH)) {
       LittleFS.remove(VENUE_FILE_PATH);
     }
+    if (LittleFS.exists(VENUE_EN_FILE_PATH)) {
+      LittleFS.remove(VENUE_EN_FILE_PATH);
+    }
     if (LittleFS.exists(VENUE_TMP_PATH)) {
       LittleFS.remove(VENUE_TMP_PATH);
     }
@@ -345,6 +366,9 @@ void resetVenueDataToDefault() {
   if (littleFsReady) {
     if (LittleFS.exists(VENUE_FILE_PATH)) {
       LittleFS.remove(VENUE_FILE_PATH);
+    }
+    if (LittleFS.exists(VENUE_EN_FILE_PATH)) {
+      LittleFS.remove(VENUE_EN_FILE_PATH);
     }
     if (LittleFS.exists(VENUE_TMP_PATH)) {
       LittleFS.remove(VENUE_TMP_PATH);
@@ -756,8 +780,16 @@ void handleRoot() {
 }
 
 void handleVenue() {
-  if (littleFsReady && LittleFS.exists(VENUE_FILE_PATH)) {
-    File f = LittleFS.open(VENUE_FILE_PATH, "r");
+  const bool en = isEnglishRequest();
+  const char *customPath = en ? VENUE_EN_FILE_PATH : VENUE_FILE_PATH;
+  const char *langCode = en ? "en" : "tr";
+
+  Serial.printf("[HTTP] GET venue (scene=%s, lang=%s)\n",
+                DEMO_SCENES[activeSceneIndex].id, langCode);
+
+  server.sendHeader("Content-Language", langCode);
+  if (littleFsReady && LittleFS.exists(customPath)) {
+    File f = LittleFS.open(customPath, "r");
     if (f && f.size() > 0) {
       addCommonHeaders();
       server.streamFile(f, JSON_CT);
@@ -766,7 +798,8 @@ void handleVenue() {
     }
     if (f) f.close();
   }
-  sendJson_P(200, DEMO_SCENES[activeSceneIndex].json);
+  sendJson_P(200, en ? DEMO_SCENES[activeSceneIndex].jsonEn
+                     : DEMO_SCENES[activeSceneIndex].jsonTr);
 }
 
 void handleEnterEditMode() {
@@ -833,10 +866,13 @@ void handleUpdateVenue() {
     return;
   }
 
-  if (LittleFS.exists(VENUE_FILE_PATH)) {
-    LittleFS.remove(VENUE_FILE_PATH);
+  const bool en = isEnglishRequest();
+  const char *targetPath = en ? VENUE_EN_FILE_PATH : VENUE_FILE_PATH;
+
+  if (LittleFS.exists(targetPath)) {
+    LittleFS.remove(targetPath);
   }
-  if (!LittleFS.rename(VENUE_TMP_PATH, VENUE_FILE_PATH)) {
+  if (!LittleFS.rename(VENUE_TMP_PATH, targetPath)) {
     LittleFS.remove(VENUE_TMP_PATH);
     sendJsonError(500, "rename_failed", "Yeni venue.json dosyası etkinleştirilemedi");
     return;
@@ -847,8 +883,8 @@ void handleUpdateVenue() {
   editMode = false;
   lcdDirty = true;
 
-  Serial.printf("[EDIT] Yeni venue.json kaydedildi (%u bayt, dataVersion=%u)\n",
-                static_cast<unsigned>(written), static_cast<unsigned>(currentDataVersion));
+  Serial.printf("[EDIT] Yeni %s kaydedildi (%u bayt, dataVersion=%u)\n",
+                targetPath, static_cast<unsigned>(written), static_cast<unsigned>(currentDataVersion));
 
   char resp[192];
   snprintf(resp, sizeof(resp),
@@ -882,12 +918,14 @@ void handleHealth() {
       remainingSec = (EDIT_MODE_TIMEOUT_MS - elapsed) / 1000UL;
     }
   }
-  const bool customData = littleFsReady && LittleFS.exists(VENUE_FILE_PATH);
+  const bool customData = littleFsReady &&
+      (LittleFS.exists(VENUE_FILE_PATH) || LittleFS.exists(VENUE_EN_FILE_PATH));
 
-  char body[320];
+  char body[352];
   snprintf(body, sizeof(body),
            "{\"status\":\"ok\",\"schemaVersion\":%d,\"dataVersion\":%u,"
-           "\"activeScene\":\"%s\",\"editMode\":%s,\"editTimeoutRemainingSec\":%lu,"
+           "\"activeScene\":\"%s\",\"supportedLangs\":[\"tr\",\"en\"],"
+           "\"editMode\":%s,\"editTimeoutRemainingSec\":%lu,"
            "\"customData\":%s,\"uptimeSec\":%lu,\"clients\":%u,\"freeHeap\":%u}",
            SCHEMA_VERSION, static_cast<unsigned>(currentDataVersion),
            DEMO_SCENES[activeSceneIndex].id,
@@ -949,8 +987,8 @@ void startAccessPoint() {
 }
 
 void registerRoutes() {
-  static const char *headerKeys[] = {"X-Edit-Code"};
-  server.collectHeaders(headerKeys, 1);
+  static const char *headerKeys[] = {"X-Edit-Code", "Accept-Language"};
+  server.collectHeaders(headerKeys, 2);
 
   server.on("/", HTTP_GET, handleRoot);
 
